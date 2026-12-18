@@ -1,0 +1,72 @@
+import 'dotenv/config';
+
+const num = (v, d) => (v === undefined || v === '' ? d : Number(v));
+const lista = v => (v || '').split(',').map(s => s.trim()).filter(Boolean);
+
+export const config = {
+  porta: num(process.env.PORT, 3001),
+  apiToken: process.env.API_TOKEN || '',
+  mcpSegredo: process.env.MCP_SEGREDO || '',
+  painelUsuario: process.env.PAINEL_USUARIO || 'lf',
+  painelSenha: process.env.PAINEL_SENHA || '',
+  numeroRobo: (process.env.NUMERO_ROBO || '').replace(/\D/g, ''),
+  intervaloMin: num(process.env.INTERVALO_MIN_MS, 2500),
+  intervaloMax: num(process.env.INTERVALO_MAX_MS, 6000),
+  limiteDia: num(process.env.LIMITE_DIA, 200),
+  destinosPermitidos: lista(process.env.DESTINOS_PERMITIDOS),
+  exigirConhecido: /^(1|true|sim)$/i.test(process.env.EXIGIR_CONVERSA_EXISTENTE || ''),
+  linkPainel: process.env.LINK_PAINEL || 'o painel /conectar do robô',
+  githubToken: process.env.GITHUB_TOKEN || '',
+  caixaSaida: (process.env.CAIXA_SAIDA || '').trim(),          // dono/repositório da caixa de saída
+  caixaPasta: (process.env.CAIXA_PASTA || 'saida').replace(/^\/+|\/+$/g, ''),
+  hostsArquivos: lista(process.env.HOSTS_ARQUIVOS),
+  limiteArquivoMb: num(process.env.LIMITE_ARQUIVO_MB, 64),
+  telegramToken: process.env.TELEGRAM_BOT_TOKEN || '',
+  telegramChat: process.env.TELEGRAM_CHAT_ID || '',
+  pastaSessao: process.env.PASTA_SESSAO || 'sessao',
+  pastaLogs: process.env.PASTA_LOGS || 'logs',
+  // Grupo da LF: tudo o que chega nele é registrado para atualizar as ordens de serviço
+  grupoLF: (process.env.GRUPO_LF || '').trim(),                 // nome do grupo ou id ...@g.us
+  pessoasLF: pessoas(process.env.PESSOAS_LF),                   // nomes certos de quem manda (opcional)
+  groqKey: (process.env.GROQ_API_KEY || '').trim(),
+  groqModelo: process.env.GROQ_MODELO || 'whisper-large-v3-turbo',
+  audioMaxSeg: num(process.env.AUDIO_MAX_SEG, 300),
+  lfResponderTranscricao: /^(1|true|sim)$/i.test(process.env.LF_RESPONDER_TRANSCRICAO || 'nao'),
+  // Fotos do grupo: enviadas para um repositório do GitHub (o app LF lê "github:caminho")
+  fotosRepo: (process.env.FOTOS_REPO || 'jaisonla/arquivos-temp').trim(),
+  fotosBranch: (process.env.FOTOS_BRANCH || 'main').trim(),
+  fotosPasta: (process.env.FOTOS_PASTA || 'wapp').replace(/^\/+|\/+$/g, '') || 'wapp',
+  fotosToken: (process.env.FOTOS_GITHUB_TOKEN || process.env.GITHUB_TOKEN || '').trim(),
+  fotosDias: Math.max(1, num(process.env.FOTOS_DIAS, 30)),
+  fotosMaxMb: num(process.env.FOTOS_MAX_MB, 8),
+  // Registro das mensagens de todas as conversas, para o Claude ler (ler_mensagens)
+  mensagensGuardar: !/^(0|false|nao|não)$/i.test(process.env.MENSAGENS_GUARDAR || 'sim'),
+  mensagensDias: Math.max(1, num(process.env.MENSAGENS_DIAS, 30)),
+  mensagensIgnorar: lista(process.env.MENSAGENS_IGNORAR),
+  // Áudios maiores que isto (segundos) não são transcritos pelo transcrever_audio
+  audioMaxSegLeitura: num(process.env.AUDIO_MAX_SEG_LEITURA, 900)
+};
+
+/** "5569999990000=Jaison, 5569988887777=Simone" → Map(chave do número → nome). Ignora o nono dígito. */
+function pessoas(v) {
+  const m = new Map();
+  for (const par of lista(v)) {
+    const [n, ...nome] = par.split(/[=:]/);
+    let d = (n || '').replace(/\D/g, '');
+    if (d.length === 10 || d.length === 11) d = '55' + d;
+    if (d.length >= 12 && nome.join('').trim()) m.set(d.slice(0, 4) + d.slice(-8), nome.join(':').trim());
+  }
+  return m;
+}
+
+export function validarConfig() {
+  const faltando = [];
+  if (config.apiToken.length < 24) faltando.push('API_TOKEN (mínimo 24 caracteres)');
+  if (config.mcpSegredo.length < 24) faltando.push('MCP_SEGREDO (mínimo 24 caracteres)');
+  if (config.painelSenha.length < 10) faltando.push('PAINEL_SENHA (mínimo 10 caracteres)');
+  if (faltando.length) {
+    console.error('\nConfiguração incompleta no arquivo .env:\n - ' + faltando.join('\n - ') +
+      '\nRode "npm run configurar" para gerar os segredos automaticamente.\n');
+    process.exit(1);
+  }
+}
