@@ -364,6 +364,7 @@ Com `GRUPO_LF` preenchido no `.env` (padrão: `Atualização de Serviços LF`), 
 | `confirmar_leitura_lf` | Marca como processadas até um `seq` |
 | `perguntar_lf` | Pergunta no grupo citando uma mensagem (ex.: "De qual OS é esta foto?") |
 | `propor_lancamento_lf` | Publica "📋 Lançar na OS 20284 – título" com a lista de despesas, observações, informações e fotos, e guarda o que será lançado |
+| `responder_lf` | Responde no grupo citando um pedido de informação (OS abertas, situação de uma OS), sem abrir pendência |
 | `listar_pendencias_lf` | Perguntas e propostas abertas, com as mensagens de origem e as respostas de quem citou |
 | `concluir_pendencia_lf` | Encerra (lançada, respondida, substituída, cancelada), avisa no grupo citando e, se lançada, apaga as fotos do GitHub |
 
@@ -389,5 +390,24 @@ histórico de tudo o que foi proposto e lançado.
    ```
 4. Alguém cita a proposta com **OK** ou com a correção. Na execução seguinte, a tarefa lança **só na OS**
    (despesas, fotos e observações, cada uma com data, autor e descrição) e o robô responde: *"✅ Lançado na OS 20284."*
+
+### Mão de obra
+
+Mensagens como *"sábado trabalharam 1 encarregado, 3 mecânicos e 2 ajudantes, das 7h às 15h"* viram itens de
+**Mão de obra** na proposta, uma linha por função:
+
+- data do serviço pelo contexto ("hoje", "sábado", "dia 12"); sem data, a do envio;
+- horas pelo intervalo informado; sem intervalo, 8 h por dia;
+- valor por hora da **tabela de preços** do app, pela função (ex.: `Mecânico`);
+- sábado e domingo: o item de hora extra da função (ex.: `Mecânico hora extra`); se não existir, valor normal + 60%;
+- função sem preço na tabela: a proposta avisa que falta o valor, nada é inventado.
+
+### Pedidos de informação no grupo
+
+Quem estiver no grupo pode perguntar *"quantas OS estão abertas?"*, *"tem OS aberta da Cargill?"*, *"como está a OS 20284?"*.
+A tarefa agendada consulta o app LF e responde citando o pedido (`responder_lf`), na próxima execução: a resposta
+não é imediata. Só consulta; nada é alterado, e não são informados preços de propostas, margem nem custo da equipe.
+
+As regras completas estão nas instruções do conector (`src/mcp.js`, função `instrucoesLF`), que o Claude recebe em toda conexão.
 
 Acompanhar: `pm2 logs whatsapp-lf --lines 50` (linhas `[lf]`).

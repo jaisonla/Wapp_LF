@@ -18,6 +18,7 @@ const PASTA = process.env.PASTA_DADOS || 'dados';
 const ARQ = path.join(PASTA, 'lf-mensagens.jsonl');
 const ARQ_ESTADO = path.join(PASTA, 'lf-estado.json');
 const ARQ_PEND = path.join(PASTA, 'lf-pendencias.json');
+const ARQ_RESP = path.join(PASTA, 'lf-respostas.jsonl');
 const PASTA_FOTOS = path.join(PASTA, 'fotos-lf');
 const FUSO = 'America/Porto_Velho';
 const JANELA_SEG = 24 * 60 * 60;          // ignora mensagens com mais de 24 h (histórico reenviado na conexão)
@@ -290,8 +291,8 @@ function exigirGrupo() {
   if (!estado.grupoId) throw new Error(`O grupo "${config.grupoLF}" ainda não foi encontrado. Confira se o robô está no grupo e conectado.`);
 }
 
-const ICONE = { despesa: '💰 *Despesas*', observacao: '📝 *Observações*', informacao: 'ℹ️ *Informações*', fotos: '📷 *Fotos*' };
-const ORDEM = ['despesa', 'observacao', 'informacao', 'fotos'];
+const ICONE = { despesa: '💰 *Despesas*', mao_de_obra: '👷 *Mão de obra*', observacao: '📝 *Observações*', informacao: 'ℹ️ *Informações*', fotos: '📷 *Fotos*' };
+const ORDEM = ['despesa', 'mao_de_obra', 'observacao', 'informacao', 'fotos'];
 
 function textoProposta(p) {
   const linhas = [`📋 *Lançar na OS ${p.os}*${p.titulo ? ' – ' + p.titulo : ''}`, `_Proposta ${p.id}_`];
@@ -333,6 +334,15 @@ export async function propor({ os, titulo, itens = [], mensagens = [], lancament
   const env = await enviar({ para: estado.grupoId, texto: p.texto });
   p.msgId = env.id; pendencias.push(p); salvarPendencias();
   return { pendencia: p.id, enviada: env.id, texto: p.texto };
+}
+
+/** Responde no grupo citando uma mensagem, sem abrir pendência (ex.: pedido de informação, link, lista de OS). */
+export async function responder({ mensagem, texto }, enviar) {
+  exigirGrupo();
+  const citar = citacao(mensagem);
+  const env = await enviar({ para: estado.grupoId, texto, citar });
+  fs.appendFileSync(ARQ_RESP, JSON.stringify({ quando: new Date().toISOString(), respondendo: mensagem, enviada: env.id, texto }) + '\n');
+  return { enviada: env.id };
 }
 
 /** Pendências com as mensagens de origem e as respostas que citaram a pendência. */
