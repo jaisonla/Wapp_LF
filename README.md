@@ -404,7 +404,7 @@ Mensagens como *"sábado trabalharam 1 encarregado, 3 mecânicos e 2 ajudantes, 
 
 ### Pedidos de informação no grupo
 
-Quem estiver no grupo pode perguntar *"quantas OS estão abertas?"*, *"tem OS aberta da Cargill?"*, *"como está a OS 20284?"*.
+Quem estiver no grupo pode perguntar *"quantas OS estão abertas?"*, *"tem OS aberta da Cargill?"*, *"como está a OS 20284?"*, *"manda o link da OS 20284"* (link só de leitura gerado pelo app LF).
 A tarefa agendada consulta o app LF e responde citando o pedido (`responder_lf`), na próxima execução: a resposta
 não é imediata. Só consulta; nada é alterado, e não são informados preços de propostas, margem nem custo da equipe.
 

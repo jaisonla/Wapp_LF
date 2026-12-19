@@ -48,8 +48,8 @@ function instrucoesLF() {
     'Sem preço da função na tabela: não invente; diga na proposta que falta o valor (quantidade e horas lançadas, preço a definir) ou pergunte. ' +
     'Texto do item: "18/12 (sáb) – 3 mecânicos × 8 h × R$ 22,54 (hora extra) = R$ 540,96 (João)".',
     'PEDIDOS DE INFORMAÇÃO NO GRUPO (só consulta, nada é alterado): OS abertas e quantas são (resumo_os sem número), situação, gastos e orçado × realizado ' +
-    'de uma OS (resumo_os com número), se existe OS aberta de um cliente ou serviço. Responda curto, com número, cliente e título das OS. ' +
-    'Não informe dados de fora das OS (PDF ou valores de propostas a clientes, margem, BDI, custo por hora ou dados pessoais da equipe). Link da OS: só se o app fornecer; senão diga que ainda não há.'
+    'de uma OS (resumo_os com número), se existe OS aberta de um cliente ou serviço, link da OS. Responda curto, com número, cliente e título das OS. ' +
+    'Não informe dados de fora das OS (PDF ou valores de propostas a clientes, margem, BDI, custo por hora ou dados pessoais da equipe). Link da OS: gere com link_os do app LF (só leitura, sem login, validade padrão de 30 dias) e mande o link.'
   ].join('\n');
 }
 
