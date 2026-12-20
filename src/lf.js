@@ -159,7 +159,7 @@ function processarAudio(m, sock, reg, enviar) {
       if (reg.duracaoSeg && reg.duracaoSeg > config.audioMaxSeg) erro = `áudio com ${reg.duracaoSeg} s, acima do limite de ${config.audioMaxSeg} s`;
       else if (!config.groqKey) erro = 'GROQ_API_KEY não configurada';
       else {
-        transcricao = await transcrever(await baixar(m, sock), reg.mimetype);
+        transcricao = await transcrever(await baixar(m, sock), reg.mimetype, undefined, { seg: reg.duracaoSeg });
         if (!transcricao) erro = 'transcrição vazia';
       }
     } catch (e) { erro = e.message || String(e); }
