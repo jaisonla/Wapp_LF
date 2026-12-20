@@ -1,0 +1,59 @@
+name: APK Bateria do Robô
+
+# Compila o app app-bateria/ e publica o APK numa Release (bateria-vN).
+# Assinatura fixa opcional: secrets BATERIA_KEYSTORE_B64 (arquivo .jks em base64), BATERIA_KEYSTORE_SENHA,
+# BATERIA_KEY_ALIAS e BATERIA_KEY_SENHA. Sem eles, cada versão sai com uma chave de depuração nova
+# e, para atualizar, é preciso desinstalar a versão anterior.
+on:
+  push:
+    branches: [main]
+    paths: ['app-bateria/**', '.github/workflows/app-bateria.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Assinatura fixa (se configurada)
+        env:
+          KS: ${{ secrets.BATERIA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > app-bateria/assinatura.jks; echo "Usando assinatura fixa"; else echo "Sem assinatura fixa: usando chave de depuração"; fi
+
+      - name: Compilar
+        env:
+          BATERIA_KEYSTORE_SENHA: ${{ secrets.BATERIA_KEYSTORE_SENHA }}
+          BATERIA_KEY_ALIAS: ${{ secrets.BATERIA_KEY_ALIAS }}
+          BATERIA_KEY_SENHA: ${{ secrets.BATERIA_KEY_SENHA }}
+        run: |
+          set -o pipefail
+          gradle -p app-bateria assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log || {
+            grep -E '^e: |error:|What went wrong' -A3 build.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls app-bateria/app/build/outputs/apk/release/*.apk | head -1)
+          NOME="BateriaDoRobo-v${{ github.run_number }}.apk"
+          cp "$APK" "$NOME"
+          gh release create "bateria-v${{ github.run_number }}" "$NOME" \
+            --title "Bateria do Robô v${{ github.run_number }}" \
+            --notes "App que manda a bateria do celular para o robô (POST http://127.0.0.1:PORTA/bateria). Baixe o arquivo $NOME no celular e instale." \
+            --latest

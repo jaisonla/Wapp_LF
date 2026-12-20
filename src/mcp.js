@@ -6,6 +6,7 @@ import { config } from './config.js';
 import * as lf from './lf.js';
 import * as github from './github.js';
 import * as mensagens from './mensagens.js';
+import * as bateria from './bateria.js';
 
 const texto = obj => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }] });
 const erro = e => ({ isError: true, content: [{ type: 'text', text: (e.message || String(e)) + (e.candidatos?.length ? '\nCandidatos:\n' + JSON.stringify(e.candidatos, null, 2) : '') }] });
@@ -61,10 +62,10 @@ function criarServidor() {
 
   s.registerTool('status_whatsapp', {
     title: 'Status do WhatsApp',
-    description: 'Mostra se o WhatsApp do robô está conectado, o número em uso, quantos envios foram feitos hoje, qual é a caixa de saída de arquivos e desde quando as mensagens estão sendo guardadas.',
+    description: 'Mostra se o WhatsApp do robô está conectado, o número em uso, quantos envios foram feitos hoje, qual é a caixa de saída de arquivos, desde quando as mensagens estão sendo guardadas e a bateria do celular do robô (nível, tomada, temperatura e há quantos minutos veio a leitura).',
     inputSchema: {},
     annotations: { readOnlyHint: true }
-  }, async () => texto({ status: estado.status, desde: estado.desde, conta: estado.conta, enviosHoje: estado.enviosHoje, limiteDia: config.limiteDia, filaPendente: estado.filaPendente, painel: config.linkPainel, caixaDeSaida: caixa(), tokenGithub: !!config.githubToken, registroMensagens: mensagens.contagem(), grupoLF: lf.ativo() ? { ...lf.grupo(), ...(({ lidoAte, ultimoSeq, fotosAguardandoEnvio, pendenciasAbertas }) => ({ lidoAte, ultimoSeq, fotosAguardandoEnvio, pendenciasAbertas: pendenciasAbertas.length }))(lf.lerMensagens({ limite: 0 })), fotos: github.ativo() ? `github:${config.fotosPasta}/… em ${config.fotosRepo}` : 'sem token: fotos só no computador' } : null }));
+  }, async () => texto({ status: estado.status, desde: estado.desde, conta: estado.conta, enviosHoje: estado.enviosHoje, limiteDia: config.limiteDia, filaPendente: estado.filaPendente, painel: config.linkPainel, caixaDeSaida: caixa(), tokenGithub: !!config.githubToken, registroMensagens: mensagens.contagem(), bateria: bateria.resumo(), grupoLF: lf.ativo() ? { ...lf.grupo(), ...(({ lidoAte, ultimoSeq, fotosAguardandoEnvio, pendenciasAbertas }) => ({ lidoAte, ultimoSeq, fotosAguardandoEnvio, pendenciasAbertas: pendenciasAbertas.length }))(lf.lerMensagens({ limite: 0 })), fotos: github.ativo() ? `github:${config.fotosPasta}/… em ${config.fotosRepo}` : 'sem token: fotos só no computador' } : null }));
 
   s.registerTool('listar_conversas', {
     title: 'Listar conversas',
