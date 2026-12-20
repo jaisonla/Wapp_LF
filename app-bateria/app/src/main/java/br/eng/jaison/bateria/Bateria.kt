@@ -42,6 +42,32 @@ class Config(ctx: Context) {
     var ultimoEnvio: String
         get() = p.getString("ultimoEnvio", "Nenhum envio ainda.") ?: ""
         set(v) = p.edit().putString("ultimoEnvio", v).apply()
+    // Alarme no próprio celular
+    var alarme: Boolean
+        get() = p.getBoolean("alarme", true)
+        set(v) = p.edit().putBoolean("alarme", v).apply()
+    var alarmeLimite: Boolean
+        get() = p.getBoolean("alarmeLimite", true)
+        set(v) = p.edit().putBoolean("alarmeLimite", v).apply()
+    var alarmeTomada: Boolean
+        get() = p.getBoolean("alarmeTomada", false)
+        set(v) = p.edit().putBoolean("alarmeTomada", v).apply()
+    var silencioDe: String
+        get() = p.getString("silencioDe", "") ?: ""
+        set(v) = p.edit().putString("silencioDe", v).apply()
+    var silencioAte: String
+        get() = p.getString("silencioAte", "") ?: ""
+        set(v) = p.edit().putString("silencioAte", v).apply()
+
+    /** true se agora estiver dentro do horário de silêncio (ex.: 22:00 até 06:00). */
+    fun emSilencio(): Boolean {
+        val de = minutosDoDia(silencioDe) ?: return false
+        val ate = minutosDoDia(silencioAte) ?: return false
+        val c = java.util.Calendar.getInstance()
+        val agora = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+        return if (de <= ate) agora in de until ate else agora >= de || agora < ate
+    }
+
     var avisouLimite: Boolean
         get() = p.getBoolean("avisouLimite", false)
         set(v) = p.edit().putBoolean("avisouLimite", v).apply()
@@ -207,4 +233,11 @@ object Envio {
     }.getOrNull() ?: "?"
 
     fun agora(): String = SimpleDateFormat("dd/MM HH:mm", Locale("pt", "BR")).format(Date())
+}
+
+/** "22:00" ou "22" → minutos desde meia-noite; vazio ou inválido → null. */
+fun minutosDoDia(t: String): Int? {
+    val m = Regex("^(\\d{1,2})(?::(\\d{2}))?$").find(t.trim()) ?: return null
+    val h = m.groupValues[1].toInt(); val mi = m.groupValues[2].ifEmpty { "0" }.toInt()
+    return if (h in 0..23 && mi in 0..59) h * 60 + mi else null
 }

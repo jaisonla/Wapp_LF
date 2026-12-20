@@ -38,6 +38,9 @@ class MainActivity : Activity() {
     private lateinit var edNum2: EditText
     private lateinit var edLimite: EditText
     private lateinit var btTestar: Button
+    private lateinit var edSilDe: EditText
+    private lateinit var edSilAte: EditText
+    private lateinit var btTelaCheia: Button
 
     private val receptor = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) = atualizarBateria()
@@ -89,6 +92,26 @@ class MainActivity : Activity() {
         txtUltimo = TextView(this).apply { textSize = 15f }
         col.addView(txtUltimo)
 
+        col.addView(titulo("Alarme no celular"))
+        col.addView(chave("Tocar alarme no celular", cfg.alarme) { cfg.alarme = it })
+        col.addView(chave("Quando a bateria ficar abaixo do limite", cfg.alarmeLimite) { cfg.alarmeLimite = it })
+        col.addView(chave("Quando o carregador for tirado", cfg.alarmeTomada) { cfg.alarmeTomada = it })
+        edSilDe = campo(col, "Silêncio das (opcional)", "ex.: 22:00", InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME)
+        edSilAte = campo(col, "Silêncio até", "ex.: 06:00", InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME)
+        edSilDe.setText(cfg.silencioDe); edSilAte.setText(cfg.silencioAte)
+        col.addView(botao("Testar alarme (10 s)") {
+            pedirNotificacao()
+            MonitorService.comando(this, MonitorService.ACAO_TESTAR)
+        })
+        btTelaCheia = botao("Permitir alarme em tela cheia") { pedirTelaCheia() }
+        col.addView(btTelaCheia)
+        col.addView(TextView(this).apply {
+            textSize = 13f; setPadding(0, dp(8), 0, 0)
+            text = "Toca pelo canal de alarme (soa mesmo no silencioso), com volume no máximo e vibração, " +
+                "até tocar em Parar ou pôr na tomada (no máximo 3 min). Se continuar baixa, repete a cada 15 min. " +
+                "Precisa do \"Avisar na hora\" ligado. No horário de silêncio só vai o WhatsApp."
+        })
+
         col.addView(titulo("Funcionamento"))
         col.addView(Switch(this).apply {
             text = "Avisar na hora quando o carregador sair ou a bateria passar do limite (notificação fixa)"
@@ -114,6 +137,7 @@ class MainActivity : Activity() {
         ContextCompat.registerReceiver(this, receptor, IntentFilter(Intent.ACTION_BATTERY_CHANGED), ContextCompat.RECEIVER_EXPORTED)
         atualizarBateria()
         txtUltimo.text = cfg.ultimoEnvio
+        btTelaCheia.visibility = if (precisaTelaCheia()) android.view.View.VISIBLE else android.view.View.GONE
         if (!semOtimizacao()) txtUltimo.append("\n\n⚠️ O app ainda está na economia de bateria: toque em \"Tirar da economia de bateria\".")
     }
 
@@ -136,6 +160,10 @@ class MainActivity : Activity() {
         if (nums.all { it.isEmpty() }) return erro("Preencha pelo menos o Notificar 1.")
         val limite = edLimite.text.toString().trim().toIntOrNull()
         if (limite == null || limite !in 5..95) return erro("O limite deve ser de 5 a 95 %.")
+        val silDe = edSilDe.text.toString().trim(); val silAte = edSilAte.text.toString().trim()
+        if ((silDe.isEmpty()) != (silAte.isEmpty())) return erro("Preencha os dois horários de silêncio, ou deixe os dois em branco.")
+        if (silDe.isNotEmpty() && (minutosDoDia(silDe) == null || minutosDoDia(silAte) == null)) return erro("Horário de silêncio inválido. Use HH:MM, ex.: 22:00 e 06:00.")
+        cfg.silencioDe = silDe; cfg.silencioAte = silAte
 
         cfg.portas = portas.joinToString(", ")
         cfg.chave = chave
@@ -184,6 +212,21 @@ class MainActivity : Activity() {
         runCatching {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         }.onFailure { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+    }
+
+    private fun precisaTelaCheia(): Boolean =
+        Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+    private fun pedirTelaCheia() {
+        if (Build.VERSION.SDK_INT >= 34) runCatching {
+            startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
+        }
+    }
+
+    private fun chave(t: String, ligado: Boolean, mudou: (Boolean) -> Unit) = Switch(this).apply {
+        text = t; isChecked = ligado; textSize = 15f
+        setPadding(0, dp(6), 0, dp(6))
+        setOnCheckedChangeListener { _, v -> mudou(v) }
     }
 
     private fun pedirNotificacao() {
